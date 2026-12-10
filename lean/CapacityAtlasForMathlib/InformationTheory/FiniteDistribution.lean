@@ -76,6 +76,12 @@ noncomputable def entropy (distribution : FiniteDistribution X) : ℝ :=
 noncomputable def entropyBits (distribution : FiniteDistribution X) : ℝ :=
   distribution.entropy / Real.log 2
 
+/-- The entropy in bits as a sum of base-two logarithms of the masses. -/
+@[capacity_shared_api]
+theorem entropyBits_eq_sum (distribution : FiniteDistribution X) :
+    distribution.entropyBits = ∑ x, -distribution x * Real.logb 2 (distribution x) := by
+  simp only [entropyBits, entropy, Finset.sum_div, Real.negMulLog_def, Real.logb, mul_div_assoc]
+
 /-- Push a finite distribution forward along a function. -/
 @[capacity_shared_api]
 noncomputable def map [DecidableEq Y] (distribution : FiniteDistribution X) (f : X → Y) :
@@ -85,6 +91,13 @@ noncomputable def map [DecidableEq Y] (distribution : FiniteDistribution X) (f :
   sum_probability := by
     rw [Finset.sum_fiberwise]
     exact distribution.sum_probability
+
+/-- Point mass of a pushforward written as a sum with an indicator. -/
+@[capacity_shared_api]
+theorem map_apply_eq_sum_ite [DecidableEq Y] (distribution : FiniteDistribution X)
+    (f : X → Y) (y : Y) :
+    distribution.map f y = ∑ x, if f x = y then distribution x else 0 :=
+  Finset.sum_filter _ _
 
 /-- The uniform distribution on a nonempty finite type. -/
 @[capacity_shared_api]

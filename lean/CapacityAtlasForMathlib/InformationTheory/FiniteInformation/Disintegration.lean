@@ -12,13 +12,18 @@ namespace CapacityAtlas.FiniteDistribution
 
 variable {A B : Type*} [Fintype A] [Fintype B]
 
+/-- A point mass of the first marginal, summed over the second coordinate. -/
 @[capacity_shared_api]
 theorem map_fst_apply [DecidableEq A] (p : FiniteDistribution (A × B)) (a : A) :
     p.map Prod.fst a = ∑ b, p (a, b) := by
-  classical
-  change (∑ z with z.1 = a, p z) = _
-  simp only [Finset.sum_filter, Fintype.sum_prod_type]
-  rw [Finset.sum_comm]
+  rw [map_apply_eq_sum_ite, Fintype.sum_prod_type, Finset.sum_comm]
+  simp
+
+/-- A point mass of the second marginal, summed over the first coordinate. -/
+@[capacity_shared_api]
+theorem map_snd_apply [DecidableEq B] (p : FiniteDistribution (A × B)) (b : B) :
+    p.map Prod.snd b = ∑ a, p (a, b) := by
+  rw [map_apply_eq_sum_ite, Fintype.sum_prod_type]
   simp
 
 @[capacity_shared_api]
@@ -41,6 +46,14 @@ noncomputable def conditionalRows [DecidableEq A] [DecidableEq B]
     { probability := fun b ↦ p (a, b) / p.map Prod.fst a
       nonnegative := fun b ↦ div_nonneg (p.nonnegative _) ((p.map Prod.fst).nonnegative a)
       sum_probability := by rw [← Finset.sum_div, ← map_fst_apply, div_self ha] }
+
+/-- A conditional row on a positive-mass event is obtained by division by the marginal. -/
+@[capacity_shared_api]
+theorem conditionalRows_apply_of_pos [DecidableEq A] [DecidableEq B]
+    (p : FiniteDistribution (A × B)) {a : A} (ha : 0 < p.map Prod.fst a) (b : B) :
+    p.conditionalRows a b = p (a, b) / p.map Prod.fst a := by
+  simp only [conditionalRows, ha.ne', ↓reduceDIte]
+  rfl
 
 @[capacity_shared_api]
 theorem marginal_mul_conditionalRows [DecidableEq A] [DecidableEq B]
@@ -65,6 +78,40 @@ end CapacityAtlas.FiniteDistribution
 namespace CapacityAtlas.FiniteInformation
 
 variable {A B C : Type*} [Fintype A] [Fintype B] [Fintype C]
+
+/-- Conditional entropy in bits is the mean entropy of the conditional rows. -/
+@[capacity_shared_api]
+theorem conditionalEntropy_snd_fst [DecidableEq A] [DecidableEq B] (p : FiniteDistribution (A × B)) :
+    conditionalEntropy p Prod.snd Prod.fst =
+      ∑ a, p.map Prod.fst a * (p.conditionalRows a).entropyBits := by
+  unfold conditionalEntropy
+  change entropy p Prod.swap - entropy p Prod.fst = _
+  rw [entropy_of_injective p _ Prod.swap_injective, entropy_eq_map]
+  have h := (p.map Prod.fst).entropyBits_joint p.conditionalRows
+  rw [p.joint_conditionalRows] at h
+  linarith
+
+/-- Conditional entropy in bits of a Boolean observable from its joint and conditioning masses. -/
+@[capacity_shared_api]
+theorem conditionalEntropy_bool_eq_sum {Ω C : Type*} [Fintype Ω] [Fintype C] [DecidableEq C]
+    (p : FiniteDistribution Ω) (f : Ω → Bool) (g : Ω → C) :
+    conditionalEntropy p f g = ∑ c, p.map g c *
+      (Real.binEntropy ((p.map (fun z ↦ (g z, f z)) (c, true)) / p.map g c) / Real.log 2) := by
+  let J := p.map (fun z ↦ (g z, f z))
+  have hcond : conditionalEntropy J Prod.snd Prod.fst = conditionalEntropy p f g := by
+    simp only [J, conditionalEntropy, entropy_map, Function.comp_def]
+  have hm : J.map Prod.fst = p.map g := by
+    rw [FiniteDistribution.map_map]
+    rfl
+  rw [← hcond, conditionalEntropy_snd_fst]
+  apply Finset.sum_congr rfl
+  intro c _
+  rw [← hm]
+  by_cases hz : J.map Prod.fst c = 0
+  · simp [hz]
+  rw [FiniteDistribution.entropyBits, FiniteDistribution.entropy_bool,
+    FiniteDistribution.conditionalRows_apply_of_pos _
+      (((J.map Prod.fst).nonnegative c).lt_of_ne (Ne.symm hz))]
 
 /-- Conditional information is the average information of its conditional joint laws. -/
 @[capacity_shared_api]

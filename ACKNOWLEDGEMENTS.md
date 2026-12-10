@@ -113,3 +113,19 @@ These refactors preserve the registered propositions and claim versions.
 These sources are by the respective proof repository contributors and are
 distributed under Apache-2.0, the same license reproduced in the root
 [LICENSE](LICENSE). Mathlib remains a pinned dependency.
+
+### Three-receiver broadcast channels with two degraded message sets
+
+The proof of Mergen's erasure–Blackwell separation is adapted from
+[agentic-information-theory at `9ccdd654`](https://github.com/gokhanmergen/agentic-information-theory/tree/9ccdd654b096ee8e245964f1b67731eaf3e7b42b).
+The upstream `DegradedMessageSetsBcThreeReceiversSupport` modules live in
+[ThreeReceiverDegradedMessages/](lean/CapacityAtlas/Proofs/ThreeReceiverDegradedMessages/).
+The operational model and published-region theorem live in
+[Channels](lean/CapacityAtlas/Channels/ThreeReceiverDegradedMessages.lean) and
+[Claims](lean/CapacityAtlas/Claims/ThreeReceiverDegradedMessages.lean).
+The port uses Atlas's finite product laws, information quantities, and operational
+region. The finite-channel data-processing inequality specializes the shared
+kernel theorem for Mathlib's Kullback–Leibler divergence. The simplex certificate
+uses Mathlib's logarithm bounds.
+The sources are copyright 2026 the agentic-information-theory contributors
+and distributed under [Apache-2.0](LICENSE).

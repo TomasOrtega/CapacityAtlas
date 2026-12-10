@@ -1,0 +1,107 @@
+# Copyright 2026 The Capacity Atlas Authors
+# SPDX-License-Identifier: CC-BY-4.0
+id: three-receiver-broadcast-degraded-message-sets
+title: Three-receiver broadcast channel with two degraded message sets
+status: open
+updated: '2026-12-09'
+summary: All three receivers decode a common message, and receiver 1 also decodes a private message.
+  The published Nair–El Gamal inner bound is strictly suboptimal on an explicit ternary channel.
+tags:
+  model: [broadcast]
+  features: [finite-alphabet, discrete-memoryless]
+  quantity: [capacity-region]
+  knowledge: [bounds]
+model:
+  input: A deterministic encoder maps independent uniform messages \(M_0,M_1\) to words over a finite nonempty alphabet \(\mathcal X\).
+  output: Receivers \(1,2,3\) observe words over their respective finite alphabets \(\mathcal Y_1,\mathcal Y_2,\mathcal Y_3\).
+  law: The joint law \(W(y_1,y_2,y_3\mid x)\) is arbitrary and memoryless across uses.
+  assumptions:
+  - Each receiver decodes the common message from its own output. Receiver 1 also decodes the private message.
+  - There is no feedback, receiver cooperation, or input-cost constraint.
+quantity:
+  name: Common and private message capacity region
+  symbol: \mathcal C(W)
+  units: rate pairs in bits per channel use
+  criterion: Closure of nonnegative rate pairs achievable at all sufficiently large blocklengths with vanishing
+    average probability that any receiver errs on a required message.
+capacity:
+  kind: bounds
+  display: \mathcal R_{\mathrm{NE,pub}}(W)\subseteq\mathcal C(W)\subseteq\mathcal R_{\mathrm{NE,out}}(W)
+  lower: \mathcal R_{\mathrm{NE,pub}}(W)
+  upper: \mathcal R_{\mathrm{NE,out}}(W)
+  notes: Propositions 5 and 6 of Nair and El Gamal give the displayed inner and outer regions.
+    Mergen's erasure–Blackwell witness lies inside capacity and outside Proposition 5.
+bounds:
+- id: nair-el-gamal-inner
+  direction: inner-region
+  relation: \mathcal R_{\mathrm{NE,pub}}(W)\subseteq\mathcal C(W)
+  method: Rate splitting, superposition, Marton binning, and indirect decoding in Proposition 5, equation (18).
+  year: 2009
+  references: [nair-el-gamal-three-receiver-2009]
+- id: nair-el-gamal-outer
+  direction: outer-region
+  relation: \mathcal C(W)\subseteq\mathcal R_{\mathrm{NE,out}}(W)
+  method: Single-letter converse with auxiliary variables and the Csiszár sum identity in Proposition 6.
+  year: 2009
+  references: [nair-el-gamal-three-receiver-2009]
+- id: erasure-blackwell-witness
+  direction: inner-region
+  relation: (0.2545,\,1.2144)\in\mathcal C(W_{1/16})
+  method: Constant-composition Marton binning with uniform tie-breaking and a bound on satellite codeword reuse.
+  year: 2026
+  conditions: On input \(X\in\{0,1,2\}\), receiver 1 observes \(X\) with probability \(15/16\) and an erasure otherwise.
+    Receivers 2 and 3 observe \(\mathbf 1\{X=2\}\) and \(\mathbf 1\{X=1\}\), respectively.
+  notes: Theorem 1 also gives \(\tfrac43R_0+R_1\le 1.55325\) on the closed Proposition 5 region for this channel.
+    The witness exceeds this value by \(29/60000\) bits per use.
+  references: [mergen-three-receiver-2026]
+frontier:
+  question: Determine the capacity region of the general three-receiver memoryless broadcast channel with these two message sets.
+  bottleneck: The published Proposition 5 inner region is strictly smaller than capacity for the erasure–Blackwell channel.
+  progress:
+  - Nair and El Gamal characterize capacity for the class in Proposition 7, where receiver 1 is less noisy than receiver 3.
+  - Mergen gives an explicit achievable pair outside both versions of Proposition 5.
+  subproblems:
+  - title: Determine the capacity region of the ternary erasure–Blackwell channel at erasure probability 1/16.
+    status: open
+formalization:
+  status: stated
+  claims:
+  - id: erasure-blackwell-achievability
+    kind: achievability
+    category: solved
+    formal_status: proved
+    version: 1
+    description: The rate pair (0.2545, 1.2144) is achievable on the ternary erasure–Blackwell channel at erasure probability 1/16.
+    bound_ids: [erasure-blackwell-witness]
+  - id: published-inner-bound-suboptimal
+    kind: structural
+    category: solved
+    formal_status: proved
+    version: 1
+    description: The operational capacity region of the witness channel differs from the closed region in the published Proposition 5.
+    bound_ids: [nair-el-gamal-inner, erasure-blackwell-witness]
+  files:
+  - path: lean/CapacityAtlas/Channels/ThreeReceiverDegradedMessages.lean
+    declaration: InfoTheory.Problems.DegradedMessageSetsBcThreeReceivers.dms3CapacityRegion
+    role: definition
+    description: Operational capacity region under vanishing joint average error.
+  - path: lean/CapacityAtlas/Proofs/ThreeReceiverDegradedMessages/Channel.lean
+    declaration: InfoTheory.Solutions.DegradedMessageSetsBcThreeReceiversSupport.W_eb
+    role: definition
+    description: Ternary erasure–Blackwell broadcast channel with erasure probability 1/16.
+  - path: lean/CapacityAtlas/Claims/ThreeReceiverDegradedMessages.lean
+    declaration: InfoTheory.PaperProofs.Dms3PublishedRegion.nairElGamalPublishedRegion
+    role: definition
+    description: Closed region of the published Proposition 5 with rate transfer.
+  - path: lean/CapacityAtlas/Proofs/ThreeReceiverDegradedMessages/Achievability.lean
+    declaration: InfoTheory.Solutions.DegradedMessageSetsBcThreeReceiversSupport.witness_achievable
+    role: claim
+    description: Achievable rate pair on the witness channel.
+    claim_id: erasure-blackwell-achievability
+  - path: lean/CapacityAtlas/Claims/ThreeReceiverDegradedMessages.lean
+    declaration: InfoTheory.PaperProofs.Dms3PublishedRegion.capacity_ne_published
+    role: claim
+    description: The published inner region fails to characterize capacity on the witness channel.
+    claim_id: published-inner-bound-suboptimal
+  proofs: []
+references: [nair-el-gamal-three-receiver-2009, mergen-three-receiver-2026]
