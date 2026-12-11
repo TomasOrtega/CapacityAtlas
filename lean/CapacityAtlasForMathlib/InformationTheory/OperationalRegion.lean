@@ -40,6 +40,26 @@ def achievableRegion (Code : ℕ → Type*)
       ∃ code : Code n, admissible n code ∧ error n code ≤ ε ∧
         target.1 - ε ≤ (rates n code).1 ∧ target.2 - ε ≤ (rates n code).2}
 
+/-- The two-message region includes its boundary through the shared tolerance. -/
+theorem isClosed_achievableRegion (Code : ℕ → Type*)
+    (admissible : ∀ n, Code n → Prop) (error : ∀ n, Code n → ℝ)
+    (rates : ∀ n, Code n → RatePair) :
+    IsClosed (achievableRegion Code admissible error rates) := by
+  apply isClosed_of_closure_subset
+  intro target htarget
+  have h₀ := closure_minimal (fun _ (h : _ ∈ achievableRegion Code admissible error rates) => h.1)
+    (isClosed_le continuous_const continuous_fst) htarget
+  have h₁ := closure_minimal (fun _ (h : _ ∈ achievableRegion Code admissible error rates) => h.2.1)
+    (isClosed_le continuous_const continuous_snd) htarget
+  refine ⟨h₀, h₁, fun ε hε => ?_⟩
+  obtain ⟨nearby, hnearby, hdist⟩ := Metric.mem_closure_iff.mp htarget (ε / 2) (half_pos hε)
+  obtain ⟨N, hN, hcodes⟩ := hnearby.2.2 (ε / 2) (half_pos hε)
+  refine ⟨N, hN, fun n hn => ?_⟩
+  obtain ⟨code, hadmissible, herror, hleft, hright⟩ := hcodes n hn
+  rw [Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq] at hdist
+  exact ⟨code, hadmissible, herror.trans (by linarith),
+    by linarith [(abs_lt.mp hdist.1).2], by linarith [(abs_lt.mp hdist.2).2]⟩
+
 /-- Indexed achievability with one code and one tolerance for every rate coordinate. -/
 def achievableVectorRegion {ι : Type*} (Code : ℕ → Type*)
     (admissible : ∀ n, Code n → Prop) (error : ∀ n, Code n → ℝ)

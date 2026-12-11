@@ -45,6 +45,23 @@ theorem map_productFamily_eval [DecidableEq A] (distributions : I → FiniteDist
     Finset.mem_univ, if_true] using
     sum_productFamily_mul_eval distributions (fun x ↦ if x = a then 1 else 0) i
 
+/-- Two distinct coordinates of a product family have the product of their marginal laws. -/
+@[capacity_shared_api]
+theorem map_productFamily_eval_pair [DecidableEq A] (p : I → FiniteDistribution A)
+    {i j : I} (hij : i ≠ j) :
+    (productFamily p).map (fun x ↦ (x i, x j)) = (p i).joint (fun _ ↦ p j) := by
+  ext ⟨a, b⟩
+  rw [map_apply_eq_sum_ite, joint_apply]
+  have hf (x : I → A) : (if (x i, x j) = (a, b) then productFamily p x else 0) =
+      ∏ k, if (k = i → x k = a) ∧ (k = j → x k = b) then p k (x k) else 0 := by
+    simp [Fintype.prod_ite_zero, forall_and]
+  simp_rw [hf]
+  rw [← Fintype.prod_sum (fun k v => if (k = i → v = a) ∧ (k = j → v = b) then p k v else 0),
+    Fintype.prod_eq_mul i j hij]
+  · simp [hij, hij.symm]
+  · intro k hk
+    simp [hk.1, hk.2]
+
 /-- Separate deterministic maps preserve independent coordinate laws. -/
 @[capacity_shared_api]
 theorem map_productFamily {B : Type*} [Fintype B] [DecidableEq B]

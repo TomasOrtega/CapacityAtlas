@@ -234,6 +234,22 @@ nair-elgamal-2007:
   doi: 10.1109/TIT.2006.887492
   arxiv: cs/0605105
   url: https://arxiv.org/abs/cs/0605105
+nair-el-gamal-three-receiver-2009:
+  title: The Capacity Region of a Class of Three-Receiver Broadcast Channels With Degraded Message Sets
+  authors:
+  - Chandra Nair
+  - Abbas El Gamal
+  year: 2009
+  venue: IEEE Transactions on Information Theory
+  doi: 10.1109/TIT.2009.2027512
+  url: https://doi.org/10.1109/TIT.2009.2027512
+mergen-three-receiver-2026:
+  title: Strict Sub-Optimality of the Nair–El Gamal Inner Bound for Three-Receiver Broadcast Channels with Two Degraded Message Sets
+  authors:
+  - Gökhan Mergen
+  year: 2026
+  venue: Agentic Information Theory preprint
+  url: https://github.com/gokhanmergen/agentic-information-theory/blob/9ccdd654b096ee8e245964f1b67731eaf3e7b42b/paper/dms3-collision-discounted-disproof/main.pdf
 huang-liu-liu-2026:
   title: Sub-optimality of Marton's Inner Bound for the Two-Receiver Broadcast Channel
   authors:

@@ -229,6 +229,7 @@ def test_registered_statement_inventory_matches_expected_problems() -> None:
         "strong-interference-two-user-dmc",
         "sun-jafar-11-message-index-coding",
         "sun-jafar-six-message-groupcast-index-coding",
+        "three-receiver-broadcast-degraded-message-sets",
         "trapdoor-channel-with-feedback",
         "trapdoor-channel-without-feedback",
         "two-user-discrete-memoryless-mac",

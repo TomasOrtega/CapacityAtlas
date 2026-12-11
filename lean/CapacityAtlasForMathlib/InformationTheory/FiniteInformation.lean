@@ -4,10 +4,12 @@ Licensed under the Apache License, Version 2.0 (the "License").
 See https://www.apache.org/licenses/LICENSE-2.0
 -/
 
+import CapacityAtlasForMathlib.InformationTheory.Code
 import CapacityAtlasForMathlib.InformationTheory.FiniteDistribution.Entropy
 import CapacityAtlasForMathlib.InformationTheory.FiniteChannelCapacity
 import CapacityAtlasForMathlib.InformationTheory.FiniteChannel.Encoded
 import CapacityAtlasForMathlib.InformationTheory.FiniteDistribution.Joint
+import Mathlib.Algebra.Order.BigOperators.Expect
 
 open scoped BigOperators
 
@@ -47,12 +49,39 @@ def independent {A B : Type*} [Fintype A] [Fintype B]
     (p : FiniteDistribution A) (q : FiniteDistribution B) : FiniteDistribution (A × B) :=
   joint p (FiniteChannel.ofRows fun _ ↦ q)
 
+/-- Point masses of independent variables multiply. -/
+@[capacity_shared_api]
+theorem independent_apply {A B : Type*} [Fintype A] [Fintype B]
+    (p : FiniteDistribution A) (q : FiniteDistribution B) (z : A × B) :
+    independent p q z = p z.1 * q z.2 := rfl
+
+/-- Average probability of a specified failure event with uniformly sampled messages. -/
+@[capacity_shared_api]
+noncomputable def averageError {M A B : Type*} [Fintype M] [Fintype A] [Fintype B]
+    (W : FiniteChannel A B) (encode : M → A) (fails : M → B → Prop) : ℝ := by
+  classical
+  exact 𝔼 m, ∑ y,
+    if fails m y then W.transition (encode m) y else 0
+
+/-- A decoding failure gives the uniform average error of the corresponding one-shot code. -/
+@[capacity_shared_api]
+theorem averageError_eq_oneShotCode {M A B : Type*} [Fintype M] [Nonempty M] [DecidableEq M]
+    [Fintype A] [Fintype B] {W : FiniteChannel A B} (C : OneShotCode W M) :
+    averageError W C.encode (fun m y ↦ C.decode y ≠ m) = C.averageErrorProbability := by
+  classical
+  simp only [averageError, Fintype.expect_eq_sum_div_card, OneShotCode.averageErrorProbability_eq,
+    OneShotCode.errorProbability_eq_sum_decode_ne, div_eq_inv_mul]
+  congr 1
+  apply Fintype.sum_congr
+  intro m
+  apply Fintype.sum_congr
+  intro y
+  by_cases h : C.decode y = m <;> simp [h]
+
 /-- Average error of a deterministic encoder/decoder through a fixed block law. -/
 noncomputable def decodingError {A B : Type*} [Fintype A] [Fintype B]
     (W : FiniteChannel A B) (messages : ℕ) (encode : Fin messages → A)
-    (decode : B → Fin messages) : ℝ := by
-  classical
-  exact (messages : ℝ)⁻¹ * ∑ m, ∑ y,
-    if decode y = m then 0 else W.transition (encode m) y
+    (decode : B → Fin messages) : ℝ :=
+  averageError W encode fun m y => decode y ≠ m
 
 end CapacityAtlas.FiniteInformation

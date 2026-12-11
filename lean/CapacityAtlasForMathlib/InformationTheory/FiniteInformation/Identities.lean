@@ -46,6 +46,32 @@ theorem entropy_comp_injective (p : FiniteDistribution Ω) (f : Ω → A)
   simp only [entropy, FiniteDistribution.entropyBits,
     ← FiniteDistribution.map_map, FiniteDistribution.entropy_map_of_injective _ g hg]
 
+/-- An injective observation preserves the entropy in bits of the source law. -/
+@[capacity_shared_api]
+theorem entropy_of_injective (p : FiniteDistribution Ω) (f : Ω → A)
+    (hf : Function.Injective f) : entropy p f = p.entropyBits := by
+  classical
+  rw [entropy_eq_map, FiniteDistribution.entropyBits, FiniteDistribution.entropyBits,
+    FiniteDistribution.entropy_map_of_injective _ f hf]
+
+/-- Mutual information of the two coordinates of a joint law. -/
+@[capacity_shared_api]
+theorem information_prod [DecidableEq A] [DecidableEq B] (p : FiniteDistribution (A × B)) :
+    information p Prod.fst Prod.snd =
+      (p.map Prod.fst).entropyBits + (p.map Prod.snd).entropyBits - p.entropyBits := by
+  rw [information, entropy_eq_map, entropy_eq_map, entropy_of_injective p _ (fun _ _ h => h)]
+
+/-- Conditional mutual information of three coordinates, conditioned on the last. -/
+@[capacity_shared_api]
+theorem conditional_prod [DecidableEq (A × C)] [DecidableEq (B × C)] [DecidableEq C]
+    (p : FiniteDistribution (A × B × C)) :
+    conditional p Prod.fst (fun z => z.2.1) (fun z => z.2.2) =
+      (p.map (fun z => (z.1, z.2.2))).entropyBits + (p.map Prod.snd).entropyBits -
+        p.entropyBits - (p.map (fun z => z.2.2)).entropyBits := by
+  rw [conditional, entropy_eq_map, entropy_eq_map, entropy_eq_map,
+    entropy_of_injective p _ (fun _ _ h => h)]
+  ring
+
 @[capacity_shared_api]
 theorem entropy_comp_le (p : FiniteDistribution Ω) (f : Ω → A) (g : A → B) :
     entropy p (g ∘ f) ≤ entropy p f := by
