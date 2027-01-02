@@ -32,3 +32,15 @@ run_cmd do
       `CapacityAtlasForMathlib.Unimported.NewTheorem, `CapacityAtlasUtil]
     unless modules == expected.qsort Lean.Name.quickLt do
       throw <| IO.userError s!"source discovery omitted a current module or included stale artifacts: {modules}"
+
+    -- A restored Lake build may still contain the old output after a source rename.
+    let lib := directory / ".lake" / "build" / "lib" / "lean"
+    let cached := lib / "CapacityAtlasForMathlib" / "Unimported"
+    IO.FS.createDirAll cached
+    IO.FS.writeFile (cached / "NewTheorem.olean") ""
+    IO.FS.rename (nested / "NewTheorem.lean") (nested / "Renamed.lean")
+    let renamed ← discoverSourceModules directory
+    let current := #[`CapacityAtlas, `CapacityAtlasForMathlib,
+      `CapacityAtlasForMathlib.Unimported.Renamed, `CapacityAtlasUtil]
+    unless renamed == current.qsort Lean.Name.quickLt do
+      throw <| IO.userError s!"source discovery failed after a rename with cached outputs: {renamed}"
