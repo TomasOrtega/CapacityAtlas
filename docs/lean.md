@@ -274,6 +274,12 @@ axioms as `#print axioms` does, and permits only `propext`, `Quot.sound`, and
 It checks every declaration in the reusable libraries, all tagged tests and
 local proofs, and every public problem-layer theorem or lemma.
 
+CI reuses a successful audit report only when the entire `lean/` Git tree and
+the CI workflow are unchanged. Every run validates the current registry against
+the report. On a miss, Lake checks all the targets above, reusing compiled
+dependencies and local build outputs when available. Run **Site, Lean, and Pages**
+manually from the Actions tab to rebuild without the Lean caches.
+
 Comparator is reserved for a future untrusted proof-submission or external-proof
 ingestion service. The curated central repository uses the environment-level
 axiom audit and does not run Comparator, `lean4export`, or Landrun in CI.
