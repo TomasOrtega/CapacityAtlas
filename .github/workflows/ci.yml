@@ -51,24 +51,75 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Identify Lean inputs
+        id: inputs
+        run: |
+          tree=$(git rev-parse HEAD:lean)
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          echo "config=${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean/lean-toolchain', 'lean/lake-manifest.json', 'lean/lakefile.toml') }}" >> "$GITHUB_OUTPUT"
+
+      # Only an exact match for the entire Lean tree and this workflow can
+      # replace compilation and the audit. Always validate the current registry.
+      - name: Reuse a successful Lean audit
+        id: report
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/capacity-audit.json
+          key: atlas-audit-${{ steps.inputs.outputs.tree }}-${{ hashFiles('.github/workflows/ci.yml') }}
+
+      # Save packages (including native objects) and local outputs separately
+      # at job success. lean-action's own cache would save before our builds.
+      - name: Cache Lean dependencies
+        id: packages
+        if: steps.report.outputs.cache-hit != 'true' && github.event_name != 'workflow_dispatch'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: lean/.lake/packages
+          key: atlas-packages-${{ steps.inputs.outputs.config }}
+      - name: Set up Lean
+        if: steps.report.outputs.cache-hit != 'true'
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
           lake-package-directory: lean
           auto-config: false
           build: false
-          use-mathlib-cache: true
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+          use-github-cache: false
+          use-mathlib-cache: ${{ steps.packages.outputs.cache-hit != 'true' }}
+      - name: Cache incremental Atlas build
+        if: steps.report.outputs.cache-hit != 'true' && github.event_name != 'workflow_dispatch'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: lean/.lake/build
+          key: atlas-build-${{ steps.inputs.outputs.config }}-${{ steps.inputs.outputs.tree }}
+          restore-keys: atlas-build-${{ steps.inputs.outputs.config }}-
+      - name: Remove compiled modules whose sources were deleted or renamed
+        if: steps.report.outputs.cache-hit != 'true'
+        working-directory: lean
+        run: |
+          shopt -s globstar nullglob
+          for file in .lake/build/lib/lean/**/*.olean; do
+            module=${file#.lake/build/lib/lean/}
+            if [[ ! -f "${module%.olean}.lean" ]]; then
+              rm -f -- "$file" "${file%.olean}.trace"
+            fi
+          done
       - name: Build trusted Lean layers
+        if: steps.report.outputs.cache-hit != 'true'
         working-directory: lean
         run: lake --wfail build CapacityAtlasForMathlib CapacityAtlasUtil
       - name: Build all Lean declarations
+        if: steps.report.outputs.cache-hit != 'true'
         working-directory: lean
         run: lake --wfail build CapacityAtlas
       - name: Audit transitive Lean trust
+        if: steps.report.outputs.cache-hit != 'true'
         working-directory: lean
         run: lake --wfail exe capacity_audit > "$RUNNER_TEMP/capacity-audit.json"
       - name: Test Lean audit boundaries
+        if: steps.report.outputs.cache-hit != 'true'
         working-directory: lean
         run: lake --wfail build CapacityAtlasAuditTests
       - name: Validate compiled claim registry

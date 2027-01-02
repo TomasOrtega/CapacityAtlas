@@ -12,24 +12,22 @@ from capacity_atlas.build import _browse_formalization, build_site
 from capacity_atlas.validate import assert_valid
 
 
-def test_build_writes_pages_and_api(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
-    assert (output / "index.html").is_file()
-    assert (output / "problems" / "index.html").is_file()
-    assert not (output / "formalizations" / "index.html").exists()
-    assert (output / "api" / "tags.json").is_file()
+def test_build_writes_pages_and_api(built_site: Path) -> None:
+    assert (built_site / "index.html").is_file()
+    assert (built_site / "problems" / "index.html").is_file()
+    assert not (built_site / "formalizations" / "index.html").exists()
+    assert (built_site / "api" / "tags.json").is_file()
 
-    problems = json.loads((output / "api" / "problems.json").read_text(encoding="utf-8"))
+    problems = json.loads((built_site / "api" / "problems.json").read_text(encoding="utf-8"))
     assert problems
     assert all(problem["url"].startswith("/problems/") for problem in problems)
     assert all("tags" in problem for problem in problems)
     assert all("browse_formalization" not in problem for problem in problems)
 
 
-def test_production_urls_use_custom_domain_root(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
-    home = (output / "index.html").read_text(encoding="utf-8")
-    problem = (output / "problems" / "binary-symmetric-channel" / "index.html").read_text(
+def test_production_urls_use_custom_domain_root(built_site: Path) -> None:
+    home = (built_site / "index.html").read_text(encoding="utf-8")
+    problem = (built_site / "problems" / "binary-symmetric-channel" / "index.html").read_text(
         encoding="utf-8"
     )
 
@@ -37,15 +35,14 @@ def test_production_urls_use_custom_domain_root(tmp_path: Path) -> None:
     assert 'href="https://capacityatlas.org/problems/binary-symmetric-channel/"' in problem
     assert 'href="/assets/styles.css"' in home
     assert 'href="/assets/favicon.svg"' in home
-    assert (output / "assets" / "favicon.svg").is_file()
+    assert (built_site / "assets" / "favicon.svg").is_file()
     assert 'href="/problems/"' in home
     assert 'href="/CapacityAtlas/' not in home
     assert 'src="/CapacityAtlas/' not in home
 
 
-def test_problem_page_exposes_versioned_claims_and_active_giscus(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
-    page = (output / "problems" / "binary-symmetric-channel" / "index.html").read_text(
+def test_problem_page_exposes_versioned_claims_and_active_giscus(built_site: Path) -> None:
+    page = (built_site / "problems" / "binary-symmetric-channel" / "index.html").read_text(
         encoding="utf-8"
     )
     soup = BeautifulSoup(page, "html.parser")
@@ -132,10 +129,8 @@ def test_linked_proof_notes_are_optional(tmp_path: Path, monkeypatch: MonkeyPatc
     assert f"claim v{proof['claim_version']}" in provenance
 
 
-def test_problem_result_tables_have_captions(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
-
-    for page in (output / "problems").glob("*/index.html"):
+def test_problem_result_tables_have_captions(built_site: Path) -> None:
+    for page in (built_site / "problems").glob("*/index.html"):
         soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
         table = soup.select_one("#status table")
         assert table is not None, page
@@ -144,16 +139,15 @@ def test_problem_result_tables_have_captions(tmp_path: Path) -> None:
         assert soup.h1.get_text(" ", strip=True) in caption.get_text(" ", strip=True), page
 
 
-def test_frontier_task_links_are_optional(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
+def test_frontier_task_links_are_optional(built_site: Path) -> None:
     linked_page = BeautifulSoup(
-        (output / "problems" / "trapdoor-channel-without-feedback" / "index.html").read_text(
+        (built_site / "problems" / "trapdoor-channel-without-feedback" / "index.html").read_text(
             encoding="utf-8"
         ),
         "html.parser",
     )
     plain_page = BeautifulSoup(
-        (output / "problems" / "sun-jafar-11-message-index-coding" / "index.html").read_text(
+        (built_site / "problems" / "sun-jafar-11-message-index-coding" / "index.html").read_text(
             encoding="utf-8"
         ),
         "html.parser",
@@ -170,9 +164,8 @@ def test_frontier_task_links_are_optional(tmp_path: Path) -> None:
     assert not plain_page.select(".task-list li a")
 
 
-def test_contribute_page_offers_direct_no_code_paths(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
-    page = (output / "contribute" / "index.html").read_text(encoding="utf-8")
+def test_contribute_page_offers_direct_no_code_paths(built_site: Path) -> None:
+    page = (built_site / "contribute" / "index.html").read_text(encoding="utf-8")
     soup = BeautifulSoup(page, "html.parser")
     actions = {
         link.get_text(" ", strip=True): link["href"]
@@ -196,9 +189,8 @@ def test_contribute_page_offers_direct_no_code_paths(tmp_path: Path) -> None:
     ]
 
 
-def test_navigation_has_discussions_without_a_lean_tab(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
-    page = (output / "index.html").read_text(encoding="utf-8")
+def test_navigation_has_discussions_without_a_lean_tab(built_site: Path) -> None:
+    page = (built_site / "index.html").read_text(encoding="utf-8")
     soup = BeautifulSoup(page, "html.parser")
     labels = [link.get_text(" ", strip=True) for link in soup.select("#site-nav a")]
 
@@ -207,9 +199,8 @@ def test_navigation_has_discussions_without_a_lean_tab(tmp_path: Path) -> None:
     assert not soup.select('a[href="/formalizations/"]')
 
 
-def test_browse_filters_keep_status_and_formalization_separate(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
-    page = (output / "problems" / "index.html").read_text(encoding="utf-8")
+def test_browse_filters_keep_status_and_formalization_separate(built_site: Path) -> None:
+    page = (built_site / "problems" / "index.html").read_text(encoding="utf-8")
     soup = BeautifulSoup(page, "html.parser")
     status_filter = soup.select_one('select[name="status"]')
     formalization_filter = soup.select_one('select[name="formalization"]')
@@ -252,9 +243,8 @@ def test_browse_filters_keep_status_and_formalization_separate(tmp_path: Path) -
     assert "formally-proved" not in sun_jafar_row.get("data-formalization", "").split()
 
 
-def test_browse_search_includes_research_frontier(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
-    page = (output / "problems" / "index.html").read_text(encoding="utf-8")
+def test_browse_search_includes_research_frontier(built_site: Path) -> None:
+    page = (built_site / "problems" / "index.html").read_text(encoding="utf-8")
     soup = BeautifulSoup(page, "html.parser")
 
     relay_link = soup.select_one('a[href="/problems/general-relay-channel/"]')
@@ -312,9 +302,8 @@ def test_browse_formalization_excludes_structural_proof() -> None:
     ]
 
 
-def test_home_is_compact_faceted_registry(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
-    page = (output / "index.html").read_text(encoding="utf-8")
+def test_home_is_compact_faceted_registry(built_site: Path) -> None:
+    page = (built_site / "index.html").read_text(encoding="utf-8")
     soup = BeautifulSoup(page, "html.parser")
 
     assert soup.select_one(".stats__grid")
@@ -343,8 +332,7 @@ def test_hero_headline_stays_on_one_line_above_mobile_widths() -> None:
     assert ".hero h1 { white-space: nowrap; }" in css
 
 
-def test_license_split_is_visible(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
-    page = (output / "index.html").read_text(encoding="utf-8")
+def test_license_split_is_visible(built_site: Path) -> None:
+    page = (built_site / "index.html").read_text(encoding="utf-8")
     assert "Apache-2.0" in page
     assert "CC-BY-4.0" in page
