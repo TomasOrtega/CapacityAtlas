@@ -60,14 +60,35 @@ def test_lean_ci_uses_layered_warning_boundary() -> None:
     assert "Reject placeholders" not in workflow
 
 
+def test_lean_ci_only_reuses_an_exact_audit_and_rechecks_the_registry() -> None:
+    workflow_path = ROOT / ".github" / "workflows" / "ci.yml"
+    workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["lean"]["steps"]
+    by_id = {step["id"]: step for step in steps if "id" in step}
+    report = by_id["report"]
+    assert "git rev-parse HEAD:lean" in by_id["inputs"]["run"]
+    assert "steps.inputs.outputs.tree" in report["with"]["key"]
+    assert "hashFiles('.github/workflows/ci.yml')" in report["with"]["key"]
+    assert "restore-keys" not in report["with"]
+    assert report["if"] == "github.event_name != 'workflow_dispatch'"
+
+    builds = [step for step in steps if step.get("run", "").startswith("lake --wfail ")]
+    assert builds
+    assert all(step["if"] == "steps.report.outputs.cache-hit != 'true'" for step in builds)
+    validation = next(step for step in steps if "--lean-report" in step.get("run", ""))
+    assert "if" not in validation
+    assert all(steps.index(step) < steps.index(validation) for step in builds)
+
+
 def test_ci_actions_are_immutable_and_jobs_are_least_privilege() -> None:
     workflow_path = ROOT / ".github" / "workflows" / "ci.yml"
-    workflow_text = workflow_path.read_text(encoding="utf-8")
-    workflow = yaml.safe_load(workflow_text)
+    workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
 
-    action_refs = re.findall(r"^\s*- uses: [^@\s]+@([^\s#]+)", workflow_text, re.MULTILINE)
+    action_refs = [
+        step["uses"] for job in workflow["jobs"].values() for step in job["steps"] if "uses" in step
+    ]
     assert action_refs
-    assert all(re.fullmatch(r"[0-9a-f]{40}", ref) for ref in action_refs)
+    assert all(re.fullmatch(r"[^@\s]+@[0-9a-f]{40}", ref) for ref in action_refs)
 
     assert workflow["permissions"] == {"contents": "read"}
     assert workflow["jobs"]["site"]["permissions"] == {"contents": "read"}
