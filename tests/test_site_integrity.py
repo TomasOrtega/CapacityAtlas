@@ -6,8 +6,6 @@ from urllib.parse import unquote, urlsplit
 
 from bs4 import BeautifulSoup
 
-from capacity_atlas.build import build_site
-
 
 def _resolve_internal_target(output: Path, source: Path, url: str) -> Path | None:
     parsed = urlsplit(url)
@@ -23,26 +21,23 @@ def _resolve_internal_target(output: Path, source: Path, url: str) -> Path | Non
     return target.resolve()
 
 
-def test_every_generated_internal_link_has_a_target(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
+def test_every_generated_internal_link_has_a_target(built_site: Path) -> None:
     missing: list[str] = []
 
-    for page in output.rglob("*.html"):
+    for page in built_site.rglob("*.html"):
         soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
         for element in soup.select("[href], [src]"):
             url = element.get("href") or element.get("src")
             assert isinstance(url, str)
-            target = _resolve_internal_target(output, page, url)
+            target = _resolve_internal_target(built_site, page, url)
             if target is not None and not target.exists():
-                missing.append(f"{page.relative_to(output)} -> {url}")
+                missing.append(f"{page.relative_to(built_site)} -> {url}")
 
     assert missing == []
 
 
-def test_generated_pages_have_unique_ids_and_no_template_markers(tmp_path: Path) -> None:
-    output = build_site(output=tmp_path / "site")
-
-    for page in output.rglob("*.html"):
+def test_generated_pages_have_unique_ids_and_no_template_markers(built_site: Path) -> None:
+    for page in built_site.rglob("*.html"):
         contents = page.read_text(encoding="utf-8")
         assert "{{" not in contents
         assert "{%" not in contents
